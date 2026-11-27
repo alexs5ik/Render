@@ -8,10 +8,13 @@ $('check').onclick=()=>{const s=$('status'),r=$('result');r.replaceChildren();tr
 $('local').onchange=()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);const f=$('local').files[0];if(f){objectUrl=URL.createObjectURL(f);$('player').src=objectUrl}};
 </script></html>"""
 class Handler(BaseHTTPRequestHandler):
+    def do_HEAD(self):
+        self.do_GET()
     def do_GET(self):
-        if self.path == '/health':
+        path = urlsplit(self.path).path
+        if path == '/health':
             body=b'ok'; typ='text/plain'
-        elif self.path == '/':
+        elif path in ('/', '/index.html'):
             body=PAGE.encode(); typ='text/html; charset=utf-8'
         else:
             self.send_error(404); return
@@ -21,6 +24,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != 'HEAD':
+            self.wfile.write(body)
 if __name__ == '__main__':
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','10000'))),Handler).serve_forever()
